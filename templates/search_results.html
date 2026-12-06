@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Header -->
+<div style="margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between;">
+    <div>
+        <a href="{{ url_for('index') }}" style="display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-light); font-size: 0.9rem; font-weight: 500; margin-bottom: 0.75rem;">
+            <i class="fa-solid fa-arrow-left"></i> Modify Search
+        </a>
+        <h1 style="font-size: 1.8rem; font-weight: 800; margin: 0;">
+            {{ departure }}
+            <i class="fa-solid fa-arrow-right" style="font-size: 1rem; color: var(--text-light); margin: 0 0.5rem;"></i>
+            {{ destination if destination else 'Anywhere' }}
+        </h1>
+        <p class="text-muted" style="margin-top: 0.3rem;">
+            {% if date %}{{ date }}{% else %}All upcoming dates{% endif %}
+            &nbsp;&bull;&nbsp;
+            <span style="font-weight: 600; color: var(--primary);">
+                {% if flight_class == 'First' %}👑 First Class{% elif flight_class == 'Business' %}💼 Business{% else %}✈ Economy{% endif %}
+            </span>
+            &nbsp;&bull;&nbsp; {{ flights|length }} flight{{ 's' if flights|length != 1 else '' }} found
+        </p>
+    </div>
+
+    <!-- Sort Controls -->
+    <form method="GET" action="{{ url_for('search') }}" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+        <input type="hidden" name="departure" value="{{ departure }}">
+        <input type="hidden" name="destination" value="{{ destination }}">
+        <input type="hidden" name="date" value="{{ date }}">
+        <input type="hidden" name="flight_class" value="{{ flight_class }}">
+        <label style="font-size: 0.85rem; font-weight: 600; color: var(--text-light);">Sort by:</label>
+        <select name="sort_by" id="sort_by" class="form-control" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.9rem;" onchange="this.form.submit()">
+            <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low → High</option>
+            <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High → Low</option>
+            <option value="time_asc" {% if sort_by == 'time_asc' %}selected{% endif %}>Departure: Earliest</option>
+        </select>
+    </form>
+</div>
+
+{% if flights %}
+
+    <!-- Skyscanner-style comparison list -->
+    <div class="flight-list">
+        {% for flight in flights %}
+        <div class="flight-row {% if flight.available_seats <= 3 %}emergency-warning{% endif %}" style="grid-template-columns: 2fr 2.5fr 1.2fr auto;">
+            
+            <!-- Airline Badge -->
+            <div class="flight-airline">
+                <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(67,97,238,0.08); padding: 0.4rem 0.75rem; border-radius: 20px; margin-bottom: 0.4rem; width: fit-content;">
+                    <i class="fa-solid fa-plane-up" style="color: var(--primary); font-size: 0.85rem;"></i>
+                    <span style="font-weight: 700; font-size: 0.9rem; color: var(--primary);">{{ flight.airline_name }}</span>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-light);">{{ flight.flight_number }}</div>
+                <div style="font-size: 0.75rem; color: var(--text-light); margin-top: 0.25rem;">
+                    <i class="fa-regular fa-calendar"></i> {{ flight.flight_date.strftime('%d %b %Y') }}
+                </div>
+            </div>
+
+            <!-- Route Visualization -->
+            <div class="flight-route">
+                <div class="flight-route-city">
+                    <div class="flight-route-code">{{ flight.departure_code }}</div>
+                    <div class="flight-route-time">{{ flight.departure_time.strftime('%H:%M') }}</div>
+                    <div class="flight-route-city-name">{{ flight.departure_city }}</div>
+                </div>
+
+                <div class="flight-route-line">
+                    <i class="fa-solid fa-plane"></i>
+                </div>
+
+                <div class="flight-route-city">
+                    <div class="flight-route-code">{{ flight.arrival_code }}</div>
+                    <div class="flight-route-time">{{ flight.arrival_time.strftime('%H:%M') }}</div>
+                    <div class="flight-route-city-name">{{ flight.arrival_city }}</div>
+                </div>
+            </div>
+
+            <!-- Price Column with class badge -->
+            <div class="flight-price" style="text-align: center;">
+                <div class="flight-price-amount">₹{{ "{:,.0f}".format(flight.display_price) }}</div>
+                <div class="flight-price-label">
+                    {% if flight_class == 'First' %}👑 First Class{% elif flight_class == 'Business' %}💼 Business{% else %}✈ Economy{% endif %}
+                </div>
+                {% if flight_class != 'Economy' %}
+                    <div style="font-size: 0.72rem; color: var(--text-light); margin-top: 0.2rem;">
+                        Base: ₹{{ "{:,.0f}".format(flight.base_price) }}
+                    </div>
+                {% endif %}
+                <div class="flight-seats {% if flight.available_seats <= 10 %}low{% endif %}" style="margin-top: 0.4rem;">
+                    {% if flight.available_seats <= 3 %}
+                        <i class="fa-solid fa-triangle-exclamation"></i> {{ flight.available_seats }} left!
+                    {% elif flight.available_seats <= 10 %}
+                        <i class="fa-solid fa-fire"></i> {{ flight.available_seats }} left
+                    {% else %}
+                        <i class="fa-solid fa-chair"></i> {{ flight.available_seats }} seats
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Book Button -->
+            <div class="flight-action" style="display: flex; flex-direction: column; align-items: center; gap: 0.4rem;">
+                <a href="{{ url_for('book', flight_id=flight.flight_id) }}?flight_class={{ flight_class }}" class="btn btn-primary flight-book-btn" style="padding: 0.65rem 1.5rem; white-space: nowrap;">
+                    Book Now
+                </a>
+                {% if flight.available_seats <= 3 %}
+                    <span class="badge badge-medical" style="font-size: 0.62rem;">
+                        <i class="fa-solid fa-heart-pulse"></i> Emergency Only
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Summary Footer -->
+    <div style="text-align: center; color: var(--text-light); margin-top: 2rem; font-size: 0.85rem;">
+        Showing {{ flights|length }} flights &bull; Prices shown for <strong>{{ flight_class }}</strong> class &bull; Includes taxes &amp; fees
+    </div>
+
+{% else %}
+    <div style="background: var(--surface); border-radius: var(--radius); padding: 4rem 2rem; text-align: center; border: 2px dashed var(--border);">
+        <i class="fa-solid fa-plane-slash" style="font-size: 4rem; color: var(--border); margin-bottom: 1.5rem;"></i>
+        <h3 style="margin-bottom: 0.5rem;">No Flights Found</h3>
+        <p class="text-muted" style="margin-bottom: 2rem; max-width: 400px; margin-left: auto; margin-right: auto;">
+            No flights match your search from <strong>{{ departure }}</strong>{% if destination %} to <strong>{{ destination }}</strong>{% endif %}{% if date %} on <strong>{{ date }}</strong>{% endif %}. Try different dates or a different route.
+        </p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">
+            <i class="fa-solid fa-magnifying-glass"></i> Search Again
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

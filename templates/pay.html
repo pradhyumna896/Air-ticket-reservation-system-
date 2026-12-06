@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto; padding-top: 2rem;">
+    <div class="text-center mb-4">
+        <h2 style="font-size: 2.2rem; font-weight: 800;">Payment Details</h2>
+        <p class="text-muted">Complete your transaction to issue the ticket.</p>
+    </div>
+
+    <div class="card mb-4" style="background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border: none; box-shadow: 0 10px 25px rgba(67, 97, 238, 0.4);">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <div style="opacity: 0.9; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px;">Amount Due</div>
+                <div style="font-size: 2.8rem; font-weight: 800;">₹{{ "{:,.2f}".format(booking.total_amount) }}</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="opacity: 0.9; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px;">Booking Ref</div>
+                <div style="font-size: 1.4rem; font-weight: 700; letter-spacing: 1px;">#BK-{{ booking.booking_id }}</div>
+            </div>
+        </div>
+        {% if booking.requirement_type == 'MEDICAL' %}
+            <div style="margin-top: 1.5rem; background: rgba(255, 255, 255, 0.2); padding: 0.5rem 1rem; border-radius: 8px; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 600;">
+                <i class="fa-solid fa-heart-pulse"></i> Medical Emergency Priority
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <form method="POST">
+            <h4 class="mb-3" style="font-weight: 700;">Select Payment Method</h4>
+            
+            <div style="display: grid; gap: 1rem; margin-bottom: 2rem;">
+                <label style="display: flex; align-items: center; padding: 1.25rem; border: 2px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: var(--transition);">
+                    <input type="radio" name="payment_method" value="UPI" id="upi_radio" required style="margin-right: 1.25rem; transform: scale(1.3);">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 700; font-size: 1.05rem;">UPI / BHIM</div>
+                        <div style="font-size: 0.85rem; color: var(--text-light);">Google Pay, PhonePe, Paytm</div>
+                    </div>
+                    <i class="fa-brands fa-google-pay" style="font-size: 2.2rem; color: var(--text-light);"></i>
+                </label>
+                
+                <div id="upi_qr_section" style="display: none; text-align: center; padding: 1.5rem; border: 2px dashed var(--primary); border-radius: var(--radius); background: rgba(67, 97, 238, 0.05); margin: 0.5rem 0;">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=upi://pay?pa=aerobook@ybl&pn=AeroBook&am={{ booking.total_amount }}&cu=INR" alt="UPI QR Code" style="border-radius: 8px; margin-bottom: 1rem; border: 4px solid white; box-shadow: var(--shadow-md);">
+                    <div style="font-size: 1rem; font-weight: 700;">Scan with any UPI App</div>
+                    <div class="text-muted" style="font-size: 0.85rem;">to pay ₹{{ "{:,.2f}".format(booking.total_amount) }}</div>
+                </div>
+                
+                <label style="display: flex; align-items: center; padding: 1.25rem; border: 2px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: var(--transition);">
+                    <input type="radio" name="payment_method" value="CREDIT_CARD" id="cc_radio" style="margin-right: 1.25rem; transform: scale(1.3);">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 700; font-size: 1.05rem;">Credit / Debit Card</div>
+                        <div style="font-size: 0.85rem; color: var(--text-light);">Visa, Mastercard, RuPay</div>
+                    </div>
+                    <i class="fa-regular fa-credit-card" style="font-size: 1.8rem; color: var(--text-light);"></i>
+                </label>
+                
+                <label style="display: flex; align-items: center; padding: 1.25rem; border: 2px solid var(--border); border-radius: var(--radius); cursor: pointer; transition: var(--transition);">
+                    <input type="radio" name="payment_method" value="NET_BANKING" id="nb_radio" style="margin-right: 1.25rem; transform: scale(1.3);">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 700; font-size: 1.05rem;">Net Banking</div>
+                        <div style="font-size: 0.85rem; color: var(--text-light);">All major Indian banks</div>
+                    </div>
+                    <i class="fa-solid fa-building-columns" style="font-size: 1.7rem; color: var(--text-light);"></i>
+                </label>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block" style="font-size: 1.15rem; padding: 1.1rem; border-radius: 12px;">
+                <i class="fa-solid fa-lock"></i> Pay Securely
+            </button>
+            <div class="text-center mt-3 text-muted" style="font-size: 0.85rem;">
+                <i class="fa-solid fa-shield-halved"></i> Your payment is secured with 256-bit encryption.
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    label:has(input:checked) {
+        border-color: var(--primary) !important;
+        background: rgba(67, 97, 238, 0.05);
+    }
+    label:has(input:checked) i {
+        color: var(--primary) !important;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const upiRadio = document.getElementById('upi_radio');
+        const ccRadio = document.getElementById('cc_radio');
+        const nbRadio = document.getElementById('nb_radio');
+        const qrSection = document.getElementById('upi_qr_section');
+
+        function toggleQR() {
+            if (upiRadio && upiRadio.checked) {
+                qrSection.style.display = 'block';
+            } else {
+                qrSection.style.display = 'none';
+            }
+        }
+
+        if (upiRadio) upiRadio.addEventListener('change', toggleQR);
+        if (ccRadio) ccRadio.addEventListener('change', toggleQR);
+        if (nbRadio) nbRadio.addEventListener('change', toggleQR);
+    });
+</script>
+{% endblock %}

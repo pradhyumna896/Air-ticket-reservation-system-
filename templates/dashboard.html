@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="mb-4">
+    <h1
+        style="font-size: 2.5rem; margin-bottom: 0.5rem; background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        Hello, {{ user.first_name }}!</h1>
+
+    {% if local_airports %}
+    <p class="text-muted" style="font-size: 1.1rem;">
+        <i class="fa-solid fa-location-dot" style="color: var(--primary);"></i>
+        We found airports in your city: <strong>{{ user.city }}</strong>
+    </p>
+
+    <div style="display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap;">
+        {% for airport in local_airports %}
+        <div
+            style="background: rgb(27, 40, 122); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1.25rem; display: flex; align-items: center; gap: 1rem; box-shadow: var(--shadow-sm);">
+            <div
+                style="background: rgba(67, 97, 238, 0.1); color: var(--primary); font-weight: 700; padding: 0.5rem; border-radius: 6px;">
+                {{ airport.airport_code }}
+            </div>
+            <div>
+                <div style="font-weight: 600;">{{ airport.airport_name }}</div>
+                <div style="font-size: 0.8rem; color: var(--text-light);">{{ airport.city }}, {{ airport.state }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info mt-3">
+        <i class="fa-solid fa-circle-info"></i> No local airports found in <strong>{{ user.city }}</strong>. Showing all
+        available flights instead.
+    </div>
+    {% endif %}
+</div>
+
+<h2 class="mb-3">Available Flights</h2>
+
+{% if flights %}
+<div class="flight-grid">
+    {% for flight in flights %}
+    <div class="card flight-card">
+        <div class="flight-header">
+            <span class="airline-tag"><i class="fa-solid fa-plane"></i> {{ flight.airline_name }}</span>
+            <span style="font-size: 0.85rem; color: var(--text-light); font-weight: 600;">{{
+                flight.flight_date.strftime('%d %b, %Y') }}</span>
+        </div>
+
+        <div class="route">
+            <div>
+                <div class="city-code">{{ flight.departure_code }}</div>
+                <div class="city-name">{{ flight.departure_city }}</div>
+            </div>
+
+            <div style="text-align: center; flex: 1; position: relative;">
+                <div
+                    style="border-top: 2px dashed var(--border); position: absolute; top: 50%; left: 10%; right: 10%; z-index: 1;">
+                </div>
+                <i class="fa-solid fa-plane flight-icon"
+                    style="position: relative; z-index: 2; background: white; padding: 0 10px; color: var(--primary); transform: none;"></i>
+            </div>
+
+            <div style="text-align: right;">
+                <div class="city-code">{{ flight.arrival_code }}</div>
+                <div class="city-name">{{ flight.arrival_city }}</div>
+            </div>
+        </div>
+
+        <div class="flight-details">
+            <div class="detail-item">
+                <span class="detail-label">Departure</span>
+                <span class="detail-value">{{ flight.departure_time.strftime('%H:%M') }}</span>
+            </div>
+            <div class="detail-item text-center">
+                <span class="detail-label">Flight No</span>
+                <span class="detail-value">{{ flight.flight_number }}</span>
+            </div>
+            <div class="detail-item" style="text-align: right;">
+                <span class="detail-label">Arrival</span>
+                <span class="detail-value">{{ flight.arrival_time.strftime('%H:%M') }}</span>
+            </div>
+        </div>
+
+        <div class="flight-footer">
+            <div class="price">₹{{ "{:,.0f}".format(flight.base_price) }}</div>
+            <a href="{{ url_for('book', flight_id=flight.flight_id) }}" class="btn btn-primary"
+                style="padding: 0.5rem 1rem; border-radius: 20px;">
+                Book Now
+            </a>
+        </div>
+        <div
+            style="text-align: center; margin-top: 0.5rem; font-size: 0.8rem; color: var(--success); font-weight: 600;">
+            <i class="fa-solid fa-chair"></i> {{ flight.available_seats }} seats available
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div
+    style="background: burlywood; border-radius: 12px; padding: 3rem; text-align: center; border: 1px dashed var(--border);">
+    <i class="fa-solid fa-plane-slash" style="font-size: 3rem; color: var(--border); margin-bottom: 1rem;"></i>
+    <h3>No Flights Found</h3>
+    <p class="text-muted">There are currently no flights departing from airports in your city.</p>
+</div>
+{% endif %}
+
+{% endblock %}

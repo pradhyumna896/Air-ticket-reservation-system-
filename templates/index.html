@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block hero %}
+<section class="hero">
+    <!-- Floating plane decorations -->
+    <div class="hero-planes">
+        <i class="fa-solid fa-plane"></i>
+        <i class="fa-solid fa-plane"></i>
+        <i class="fa-solid fa-plane"></i>
+        <i class="fa-solid fa-plane"></i>
+    </div>
+
+    <div class="hero-content">
+        <h1 class="hero-title">
+            Explore India by Air.<br>
+            <span class="gradient-text">Book Smarter.</span>
+        </h1>
+        <p class="hero-subtitle">
+            Search hundreds of flights, compare prices, and book your perfect journey — all in one place.
+        </p>
+
+        <form action="{{ url_for('search') }}" method="GET" class="search-card" data-transitioned="skip">
+            <div class="search-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr;">
+                <div class="search-field">
+                    <label for="departure"><i class="fa-solid fa-plane-departure"></i> From</label>
+                    <select name="departure" id="departure" required>
+                        <option value="" disabled selected>Departure City</option>
+                        {% for city in cities %}
+                            <option value="{{ city }}">{{ city }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="search-field">
+                    <label for="destination"><i class="fa-solid fa-plane-arrival"></i> To</label>
+                    <select name="destination" id="destination">
+                        <option value="">Any Destination</option>
+                        {% for city in cities %}
+                            <option value="{{ city }}">{{ city }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="search-field">
+                    <label for="flight_class"><i class="fa-solid fa-star"></i> Class</label>
+                    <select name="flight_class" id="flight_class">
+                        <option value="Economy" selected>Economy ✈</option>
+                        <option value="Business">Business 💼</option>
+                        <option value="First">First Class 👑</option>
+                    </select>
+                </div>
+                <div class="search-field">
+                    <label for="date"><i class="fa-regular fa-calendar"></i> Date</label>
+                    <input type="date" name="date" id="date" placeholder="Select date">
+                </div>
+            </div>
+            <button type="submit" class="search-btn" data-transitioned="true">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Search Flights
+            </button>
+        </form>
+
+        <div class="hero-stats">
+            <div class="hero-stat">
+                <div class="hero-stat-value">15+</div>
+                <div class="hero-stat-label">Airports</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-stat-value">6</div>
+                <div class="hero-stat-label">Airlines</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-stat-value">100+</div>
+                <div class="hero-stat-label">Daily Flights</div>
+            </div>
+            <div class="hero-stat">
+                <div class="hero-stat-value">24/7</div>
+                <div class="hero-stat-label">Support</div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

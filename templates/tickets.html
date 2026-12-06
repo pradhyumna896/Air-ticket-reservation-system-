@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+    <div>
+        <h1 style="margin-bottom: 0;">My Tickets</h1>
+        <p class="text-muted">Manage your bookings and view generated tickets.</p>
+    </div>
+</div>
+
+{% if bookings %}
+    <div style="display: grid; gap: 1.5rem;">
+        {% for b in bookings %}
+        <div class="card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column; border-left: 6px solid {% if b.booking_status == 'COMPLETED' %}var(--success){% elif b.booking_status == 'CANCELLED' %}var(--danger){% elif b.requirement_type == 'MEDICAL' %}var(--medical){% else %}var(--primary){% endif %};">
+            
+            <div style="display: flex; flex-wrap: wrap;">
+                <!-- Main Info -->
+                <div style="flex: 2; padding: 1.5rem; min-width: 300px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                        <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                            <span class="badge {% if b.booking_status == 'COMPLETED' %}badge-success{% elif b.booking_status == 'CANCELLED' %}badge-danger{% else %}badge-warning{% endif %}">
+                                {{ b.booking_status }}
+                            </span>
+                            {% if b.flight_class and b.flight_class != 'Economy' %}
+                                <span class="badge badge-primary">
+                                    {% if b.flight_class == 'First' %}👑 First Class{% else %}💼 Business{% endif %}
+                                </span>
+                            {% endif %}
+                            {% if b.requirement_type == 'MEDICAL' %}
+                                <span class="badge badge-medical">
+                                    <i class="fa-solid fa-heart-pulse"></i> Medical Emergency
+                                </span>
+                            {% endif %}
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="font-weight: 600; color: var(--text-light);">
+                                {{ b.flight_date.strftime('%d %b, %Y') }}
+                            </div>
+                            {% if b.booking_status != 'CANCELLED' %}
+                            <form action="{{ url_for('cancel', booking_id=b.booking_id) }}" method="POST" style="margin: 0;" onsubmit="return confirm('Are you sure you want to cancel this booking? Your seat will be given up.');">
+                                <button type="submit" class="btn btn-outline" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; border-color: var(--danger); color: var(--danger); background: transparent; cursor: pointer;">
+                                    <i class="fa-solid fa-ban"></i> Cancel
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+                        <div style="text-align: left;">
+                            <div style="font-size: 2rem; font-weight: 800; color: var(--text-dark);">{{ b.departure_code }}</div>
+                            <div style="font-size: 1.2rem; font-weight: 600;">{{ b.departure_time.strftime('%H:%M') }}</div>
+                            <div class="text-muted" style="font-size: 0.85rem;">{{ b.departure_city }}</div>
+                        </div>
+                        
+                        <div style="flex: 1; text-align: center; padding: 0 1rem;">
+                            <div style="font-size: 0.8rem; color: var(--primary); font-weight: 700; margin-bottom: 0.2rem;">{{ b.airline_name }}</div>
+                            <div style="border-top: 2px dashed var(--border); position: relative;">
+                                <i class="fa-solid fa-plane" style="position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: var(--surface); padding: 0 5px; color: var(--border);"></i>
+                            </div>
+                            <div style="font-size: 0.8rem; color: var(--text-light); margin-top: 0.2rem;">{{ b.flight_number }}</div>
+                        </div>
+                        
+                        <div style="text-align: right;">
+                            <div style="font-size: 2rem; font-weight: 800; color: var(--text-dark);">{{ b.arrival_code }}</div>
+                            <div style="font-size: 1.2rem; font-weight: 600;">{{ b.arrival_time.strftime('%H:%M') }}</div>
+                            <div class="text-muted" style="font-size: 0.85rem;">{{ b.arrival_city }}</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Separator -->
+                <div style="width: 1px; background: dashed 2px var(--border); position: relative;">
+                    <div style="position: absolute; top: -10px; left: -10px; width: 20px; height: 20px; border-radius: 50%; background: var(--background);"></div>
+                    <div style="position: absolute; bottom: -10px; left: -10px; width: 20px; height: 20px; border-radius: 50%; background: var(--background);"></div>
+                </div>
+                
+                <!-- Boarding Pass Details -->
+                <div style="flex: 1; background: rgba(0,0,0,0.02); padding: 1.5rem; min-width: 250px; display: flex; flex-direction: column; justify-content: center;">
+                    
+                    {% if b.ticket_number %}
+                        <div style="margin-bottom: 1rem;">
+                            <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase;">Ticket Number</div>
+                            <div style="font-weight: 700; font-family: monospace; font-size: 1.2rem; letter-spacing: 1px;">{{ b.ticket_number }}</div>
+                        </div>
+                        
+                        <div style="display: flex; gap: 2rem; margin-bottom: 1.5rem;">
+                            <div>
+                                <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase;">Seat</div>
+                                <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">{{ b.seat_number }}</div>
+                            </div>
+                            <div>
+                                <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase;">Passenger</div>
+                                <div style="font-weight: 600;">{{ b.passenger_name }}</div>
+                            </div>
+                        </div>
+                        
+                        <div style="text-align: center; margin-top: auto;">
+                            <!-- Fake Barcode -->
+                            <div style="font-family: monospace; font-size: 2rem; letter-spacing: -2px; color: #333; overflow: hidden; height: 40px; margin-bottom: 0.5rem;">
+                                ||||||||||||||||||||||||||||
+                            </div>
+                            <span style="font-size: 0.7rem; color: var(--text-light);">{{ b.ticket_number }}</span>
+                        </div>
+                    {% else %}
+                        <!-- No ticket yet (Pending Payment) -->
+                        <div style="text-align: center;">
+                            <i class="fa-solid fa-clock text-muted" style="font-size: 2rem; margin-bottom: 1rem;"></i>
+                            <h4 style="margin-bottom: 0.5rem;">Payment Required</h4>
+                            <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 1rem;">Your booking is confirmed but a ticket hasn't been issued yet.</p>
+                            
+                            <a href="{{ url_for('pay', booking_id=b.booking_id) }}" class="btn btn-primary btn-block">
+                                Pay ₹{{ "{:,.0f}".format(b.total_amount) }}
+                            </a>
+                        </div>
+                    {% endif %}
+                    
+                </div>
+            </div>
+            
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div style="background: var(--surface); border-radius: var(--radius); padding: 4rem 2rem; text-align: center; border: 2px dashed var(--border);">
+        <i class="fa-solid fa-ticket" style="font-size: 4rem; color: var(--border); margin-bottom: 1.5rem;"></i>
+        <h3 style="margin-bottom: 0.5rem;">No Tickets Yet</h3>
+        <p class="text-muted" style="margin-bottom: 2rem; max-width: 400px; margin-left: auto; margin-right: auto;">You haven't booked any flights. Search for a flight to get started.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">
+            <i class="fa-solid fa-magnifying-glass"></i> Browse Flights
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

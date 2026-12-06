@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<a href="{{ url_for('index') }}" style="display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-light); font-size: 0.9rem; font-weight: 500; margin-bottom: 1.5rem;">
+    <i class="fa-solid fa-arrow-left"></i> Back to Search
+</a>
+
+<div style="max-width: 800px; margin: 0 auto;">
+    <h2 class="mb-4" style="font-size: 1.8rem; font-weight: 800;">Confirm Your Booking</h2>
+
+    {% if emergency_only %}
+    <div class="emergency-banner">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div class="emergency-banner-text">
+            <strong>High Demand Flight</strong>
+            Only {{ flight.available_seats }} seat(s) remaining. These are reserved for <strong>Medical Emergencies</strong> only. General bookings are no longer accepted for this flight.
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Flight Summary Card -->
+    <div class="card mb-4" style="border-top: 4px solid {% if emergency_only %}var(--medical){% else %}var(--primary){% endif %}; padding: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div>
+                <span class="badge badge-secondary mb-2">{{ flight.flight_date.strftime('%d %b, %Y') }}</span>
+                <span class="badge badge-primary" style="margin-left: 0.5rem;">
+                    {% if flight_class == 'First' %}👑 First Class{% elif flight_class == 'Business' %}💼 Business{% else %}✈ Economy{% endif %}
+                </span>
+                <h3 style="margin: 0.25rem 0 0 0;">{{ flight.airline_name }} ({{ flight.flight_number }})</h3>
+            </div>
+            <div style="text-align: right;">
+                <span style="font-size: 0.85rem; color: var(--text-light);">Total Fare ({{ flight_class }})</span>
+                <div style="font-size: 2rem; font-weight: 800; color: var(--primary);">₹{{ "{:,.0f}".format(adjusted_price) }}</div>
+                {% if multiplier != 1.0 %}
+                    <div style="font-size: 0.8rem; color: var(--text-light);">Base: ₹{{ "{:,.0f}".format(flight.base_price) }}</div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--background); padding: 1.5rem; border-radius: 12px;">
+            <div style="flex: 1;">
+                <div style="font-size: 1.5rem; font-weight: 800;">{{ flight.departure_time.strftime('%H:%M') }}</div>
+                <div style="font-weight: 600; color: var(--text-dark);">{{ flight.departure_city }} ({{ flight.departure_code }})</div>
+            </div>
+            
+            <div style="flex: 1; text-align: center; position: relative;">
+                <div style="border-top: 2px dashed var(--border); position: absolute; top: 50%; left: 0; right: 0; z-index: 1;"></div>
+                <i class="fa-solid fa-plane" style="position: relative; z-index: 2; background: var(--background); padding: 0 10px; color: var(--primary);"></i>
+            </div>
+            
+            <div style="flex: 1; text-align: right;">
+                <div style="font-size: 1.5rem; font-weight: 800;">{{ flight.arrival_time.strftime('%H:%M') }}</div>
+                <div style="font-weight: 600; color: var(--text-dark);">{{ flight.arrival_city }} ({{ flight.arrival_code }})</div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 1rem;">
+            <span class="flight-seats {% if flight.available_seats <= 3 %}low{% endif %}" style="font-size: 0.85rem;">
+                <i class="fa-solid fa-chair"></i> {{ flight.available_seats }} seat(s) available
+            </span>
+        </div>
+    </div>
+    
+    <!-- Booking Form -->
+    <div class="card" style="padding: 2rem;">
+        <h4 class="mb-3" style="font-weight: 700;">Passenger Details</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem; padding: 1rem; background: var(--background); border-radius: 10px;">
+            <div>
+                <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px;">Name</div>
+                <div style="font-weight: 600;">{{ user.first_name }} {{ user.last_name }}</div>
+            </div>
+            <div>
+                <div class="text-muted" style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px;">Email</div>
+                <div style="font-weight: 600;">{{ user.email }}</div>
+            </div>
+        </div>
+        
+        <form method="POST">
+            <!-- Pass flight_class to backend -->
+            <input type="hidden" name="flight_class" value="{{ flight_class }}">
+            <!-- Graphical Seat Selection -->
+            <h4 class="mb-3" style="font-weight: 700;">Select Seat</h4>
+            <p class="text-muted" style="font-size: 0.9rem;">Click on an available seat to select it.</p>
+            
+            <input type="hidden" name="seat_number" id="selected_seat_input" required>
+            
+            <div style="margin: 2rem 0;">
+                {% set rows = (flight.total_seats / 6) | int %}
+                {% if rows == 0 %}{% set rows = 20 %}{% endif %} <!-- Fallback if total_seats is 0 -->
+                
+                <div class="airplane-fuselage">
+                    <div style="text-align: center; margin-bottom: 1rem; color: var(--text-light); font-weight: 800; letter-spacing: 2px;">FRONT</div>
+                    
+                    {% for row in range(1, rows + 1) %}
+                        
+                        <!-- Section Headers -->
+                        {% if row == 1 %}
+                            <div class="seat-section-title">👑 First Class</div>
+                        {% elif row == 3 %}
+                            <div class="seat-section-title">💼 Business Class</div>
+                        {% elif row == 6 %}
+                            <div class="seat-section-title">✈ Economy Class</div>
+                        {% endif %}
+                        
+                        <!-- Determine if row is restricted based on user's chosen flight_class -->
+                        {% set is_restricted = false %}
+                        {% if flight_class == 'First' and row > 2 %}
+                            {% set is_restricted = true %}
+                        {% elif flight_class == 'Business' and (row < 3 or row > 5) %}
+                            {% set is_restricted = true %}
+                        {% elif flight_class == 'Economy' and row < 6 %}
+                            {% set is_restricted = true %}
+                        {% endif %}
+
+                        <div class="seat-row" {% if is_restricted %}title="Not available for your chosen class"{% endif %}>
+                            <div class="seat-group left">
+                                <div class="seat-btn {% if row~'A' in booked_seats %}occupied{% elif is_restricted %}restricted{% endif %}" data-seat="{{ row }}A">A</div>
+                                <div class="seat-btn {% if row~'B' in booked_seats %}occupied{% elif is_restricted %}restricted{% endif %}" data-seat="{{ row }}B">B</div>
+                                <div class="seat-btn {% if row~'C' in booked_seats %}occupied{% elif is_restricted %}restricted{% endif %}" data-seat="{{ row }}C">C</div>
+                            </div>
+                            <div class="aisle">{{ row }}</div>
+                            <div class="seat-group right">
+                                <div class="seat-btn {% if row~'D' in booked_seats %}occupied{% elif is_restricted %}restricted{% endif %}" data-seat="{{ row }}D">D</div>
+                                <div class="seat-btn {% if row~'E' in booked_seats %}occupied{% elif is_restricted %}restricted{% endif %}" data-seat="{{ row }}E">E</div>
+                                <div class="seat-btn {% if row~'F' in booked_seats %}occupied{% elif is_restricted %}restricted{% endif %}" data-seat="{{ row }}F">F</div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    
+                    <div style="text-align: center; margin-top: 2rem; color: var(--text-light); font-weight: 800; letter-spacing: 2px;">BACK</div>
+                </div>
+                
+                <!-- Legend -->
+                <div style="display: flex; justify-content: center; gap: 1.5rem; margin-top: 1.5rem; font-size: 0.8rem; font-weight: 600;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 15px; height: 15px; border-radius: 3px; background: rgba(67, 97, 238, 0.1); border: 2px solid var(--primary);"></div> Available
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 15px; height: 15px; border-radius: 3px; background: var(--primary);"></div> Selected
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="width: 15px; height: 15px; border-radius: 3px; background: var(--background); border: 2px solid var(--border);"></div> Occupied
+                    </div>
+                </div>
+            </div>
+
+            <!-- Requirement Type Section -->
+            <div class="requirement-section" id="requirement-section">
+                <h4 class="mb-3" style="font-weight: 700;">
+                    <i class="fa-solid fa-clipboard-list" style="color: var(--primary);"></i> Purpose of Travel
+                </h4>
+                <div class="form-group" style="margin-bottom: 0.5rem;">
+                    <select name="requirement_type" id="requirement_type" class="form-control" required>
+                        {% if emergency_only %}
+                            <option value="MEDICAL" selected>🚑 Medical Emergency</option>
+                        {% else %}
+                            <option value="GENERAL" selected>✈️ General Travel</option>
+                            <option value="MEDICAL">🚑 Medical Emergency</option>
+                        {% endif %}
+                    </select>
+                </div>
+                <p class="text-muted" style="font-size: 0.8rem; margin-top: 0.5rem;">
+                    <i class="fa-solid fa-info-circle"></i> Medical emergency passengers get priority when seats are highly filled.
+                </p>
+
+                <!-- Medical Concern Text Box (hidden by default) -->
+                <div class="medical-concern-box {% if emergency_only %}show{% endif %}" id="medical-concern-box">
+                    <div style="margin-top: 0.5rem;">
+                        <label class="form-label" style="color: var(--medical);">
+                            <i class="fa-solid fa-heart-pulse"></i> Medical Concerns & Verification
+                        </label>
+                        <textarea 
+                            name="medical_concern" 
+                            id="medical_concern"
+                            class="form-control" 
+                            rows="3" 
+                            placeholder="Please describe your medical condition or emergency (e.g., urgent surgery consultation, critical patient transfer, medical appointment)..."
+                            style="resize: vertical; min-height: 80px;"
+                            {% if emergency_only %}required{% endif %}
+                        ></textarea>
+                        <p class="text-muted" style="font-size: 0.75rem; margin-top: 0.4rem;">
+                            <i class="fa-solid fa-shield-halved"></i> Your medical information is kept confidential and used only for seat priority verification.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 2rem; text-align: right;">
+                <button type="submit" class="btn {% if emergency_only %}btn-danger{% else %}btn-primary{% endif %}" style="font-size: 1.05rem; padding: 0.9rem 2rem;">
+                    Confirm & Proceed to Payment <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Dynamic Medical Concern Toggle
+    const requirementSelect = document.getElementById('requirement_type');
+    const concernBox = document.getElementById('medical-concern-box');
+    const concernTextarea = document.getElementById('medical_concern');
+    const requirementSection = document.getElementById('requirement-section');
+
+    function toggleMedicalConcern() {
+        if (requirementSelect.value === 'MEDICAL') {
+            concernBox.classList.add('show');
+            requirementSection.classList.add('medical-active');
+            concernTextarea.setAttribute('required', 'required');
+        } else {
+            concernBox.classList.remove('show');
+            requirementSection.classList.remove('medical-active');
+            concernTextarea.removeAttribute('required');
+            concernTextarea.value = '';
+        }
+    }
+
+    requirementSelect.addEventListener('change', toggleMedicalConcern);
+    // Run on page load in case of pre-selected values
+    toggleMedicalConcern();
+
+    // Seat Selection Logic
+    const seatBtns = document.querySelectorAll('.seat-btn:not(.occupied):not(.restricted)');
+    const seatInput = document.getElementById('selected_seat_input');
+
+    seatBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            // Remove selected class from all available seats
+            seatBtns.forEach(b => b.classList.remove('selected'));
+            // Add selected class to the clicked seat
+            btn.classList.add('selected');
+            // Update hidden input with the seat number
+            seatInput.value = btn.dataset.seat;
+        });
+    });
+</script>
+{% endblock %}

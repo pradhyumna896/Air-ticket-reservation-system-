@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroBook — Premium Air Ticket Reservation</title>
+    <meta name="description"
+        content="Book affordable flights across India with AeroBook. Search, compare, and reserve air tickets instantly.">
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="{{ url_for('index') }}" class="nav-brand">
+            <i class="fa-solid fa-plane-departure"></i> AeroBook
+        </a>
+        <div class="nav-links">
+            <button class="theme-toggle" id="theme-toggle" title="Toggle Dark Mode">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+            {% if session.get('passenger_id') %}
+            <span class="text-muted" style="font-size: 0.9rem;">
+                <i class="fa-regular fa-user"></i> {{ user.first_name if user else 'Passenger' }}
+            </span>
+            <a href="{{ url_for('tickets') }}" class="nav-link">
+                <i class="fa-solid fa-ticket"></i> My Tickets
+            </a>
+            <a href="{{ url_for('logout') }}" class="btn btn-outline"
+                style="padding: 0.35rem 0.8rem; font-size: 0.85rem;">Logout</a>
+            {% else %}
+            <a href="{{ url_for('login') }}" class="btn btn-primary"
+                style="padding: 0.35rem 0.8rem; font-size: 0.85rem;">
+                <i class="fa-solid fa-right-to-bracket"></i> Login
+            </a>
+            {% endif %}
+        </div>
+    </nav>
+
+    {% block hero %}{% endblock %}
+
+    <div class="container">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+            <i
+                class="fa-solid {% if category == 'success' %}fa-check-circle{% elif category == 'error' %}fa-circle-exclamation{% else %}fa-info-circle{% endif %}"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        l
+    </div>
+
+    <!-- Airplane Transition Overlay -->
+    <div id="plane-transition-overlay">
+        <i class="fa-solid fa-plane" id="flying-plane"></i>
+    </div>
+
+    <script>
+        // ============================
+        // Dark Mode Logic
+        // ============================
+        const themeToggle = document.getElementById('theme-toggle');
+        const body = document.body;
+        const icon = themeToggle.querySelector('i');
+
+        const currentTheme = localStorage.getItem('theme');
+        if (currentTheme === 'dark') {
+            body.classList.add('dark-theme');
+            icon.classList.remove('fa-moon');
+            icon.classList.add('fa-sun');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('dark-theme');
+
+            if (body.classList.contains('dark-theme')) {
+                localStorage.setItem('theme', 'dark');
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                localStorage.setItem('theme', 'light');
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        });
+
+        // ============================
+        // Auto-dismiss flash messages
+        // ============================
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(function () {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    alert.style.opacity = '0';
+                    alert.style.transition = 'opacity 0.5s ease';
+                    setTimeout(() => alert.remove(), 500);
+                });
+            }, 5000);
+        });
+
+        // ============================
+        // 3D Airplane Transition
+        // ============================
+        function triggerPlaneTransition(callback) {
+            const overlay = document.getElementById('plane-transition-overlay');
+            if (overlay) {
+                overlay.classList.add('active');
+                setTimeout(() => {
+                    callback();
+                }, 900);
+            } else {
+                callback();
+            }
+        }
+
+        // Intercept Form Submissions
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function (e) {
+                if (!this.dataset.transitioned) {
+                    e.preventDefault();
+                    triggerPlaneTransition(() => {
+                        this.dataset.transitioned = "true";
+                        this.submit();
+                    });
+                }
+            });
+        });
+
+        // Intercept Primary Action Links
+        document.querySelectorAll('a.btn-primary, a.flight-book-btn').forEach(link => {
+            link.addEventListener('click', function (e) {
+                if (!this.dataset.transitioned) {
+                    e.preventDefault();
+                    const href = this.href;
+                    triggerPlaneTransition(() => {
+                        this.dataset.transitioned = "true";
+                        window.location.href = href;
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

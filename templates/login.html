@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="card auth-card" style="border: 1px solid rgba(255, 255, 255, 0.4); box-shadow: var(--shadow-xl);">
+        
+        <div class="text-center mb-4">
+            <h2 style="font-size: 2.2rem; font-weight: 800; background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem;">Welcome to AeroBook</h2>
+            <p class="text-muted">Your journey begins here.</p>
+        </div>
+
+        <!-- Tabs -->
+        <div style="display: flex; border-bottom: 2px solid var(--border); margin-bottom: 1.5rem;">
+            <div id="tab-login" style="flex: 1; text-align: center; padding: 1rem; font-weight: 600; cursor: pointer; color: var(--primary); border-bottom: 2px solid var(--primary); margin-bottom: -2px;" onclick="switchTab('login')">
+                Login
+            </div>
+            <div id="tab-register" style="flex: 1; text-align: center; padding: 1rem; font-weight: 600; cursor: pointer; color: var(--text-light);" onclick="switchTab('register')">
+                Register
+            </div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="form-login" method="POST" action="{{ url_for('login', next=next_page) }}">
+            <input type="hidden" name="action" value="login">
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" required placeholder="e.g., rahul_sharma">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" style="padding: 0.9rem; font-size: 1.05rem;">
+                <i class="fa-solid fa-right-to-bracket"></i> Login
+            </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-register" method="POST" action="{{ url_for('login', next=next_page) }}" style="display: none;">
+            <input type="hidden" name="action" value="register">
+            
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                <input type="text" name="username" class="form-control" required placeholder="Choose a unique username">
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">First Name</label>
+                    <input type="text" name="first_name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Last Name</label>
+                    <input type="text" name="last_name" class="form-control" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" name="email" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">City</label>
+                <input type="text" name="city" class="form-control" required placeholder="e.g., Delhi, Mumbai, Bangalore">
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-block" style="padding: 0.9rem; font-size: 1.05rem;">
+                <i class="fa-solid fa-user-plus"></i> Create Account
+            </button>
+        </form>
+
+    </div>
+</div>
+
+<script>
+    function switchTab(tab) {
+        const formLogin = document.getElementById('form-login');
+        const formRegister = document.getElementById('form-register');
+        const tabLogin = document.getElementById('tab-login');
+        const tabRegister = document.getElementById('tab-register');
+
+        if (tab === 'login') {
+            formLogin.style.display = 'block';
+            formRegister.style.display = 'none';
+            tabLogin.style.color = 'var(--primary)';
+            tabLogin.style.borderBottom = '2px solid var(--primary)';
+            tabRegister.style.color = 'var(--text-light)';
+            tabRegister.style.borderBottom = 'none';
+        } else {
+            formLogin.style.display = 'none';
+            formRegister.style.display = 'block';
+            tabRegister.style.color = 'var(--primary)';
+            tabRegister.style.borderBottom = '2px solid var(--primary)';
+            tabLogin.style.color = 'var(--text-light)';
+            tabLogin.style.borderBottom = 'none';
+        }
+    }
+</script>
+{% endblock %}
